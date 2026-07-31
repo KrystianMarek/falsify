@@ -164,11 +164,19 @@ def _imports_falsify(scripts: Path) -> bool:
 # symlink farms
 
 
-def farms() -> dict[Path, Path]:
-    """Map each farm directory to the skills root it should mirror."""
+def farms() -> dict[Path, tuple[Path, bool]]:
+    """Map each farm directory to (skills root, force_copy).
+
+    The .agents/skills farm uses symlinks: it lives in the same repo and
+    git preserves symlinks, so a clone or submodule yields working links.
+
+    The plugins/falsify/skills farm uses real copies: Droid copies only the
+    plugin directory into its cache, so relative symlinks pointing outside
+    that directory would break. Copies are heavier but self-contained.
+    """
     return {
-        REPO / ".agents" / "skills": SKILLS,
-        REPO / "plugins" / "falsify" / "skills": SKILLS,
+        REPO / ".agents" / "skills": (SKILLS, False),
+        REPO / "plugins" / "falsify" / "skills": (SKILLS, True),
     }
 
 
@@ -177,7 +185,8 @@ def link(*, apply: bool, copy: bool = False) -> list[str]:
     wanted = skill_dirs()
     names = {s.name for s in wanted}
 
-    for farm, source_root in farms().items():
+    for farm, (source_root, force_copy) in farms().items():
+        use_copy = copy or force_copy
         if apply:
             farm.mkdir(parents=True, exist_ok=True)
         elif not farm.is_dir():
@@ -187,7 +196,7 @@ def link(*, apply: bool, copy: bool = False) -> list[str]:
         for skill in wanted:
             entry = farm / skill.name
             target = source_root / skill.name
-            if copy:
+            if use_copy:
                 if entry.is_dir() and not entry.is_symlink() and _trees_equal(entry, target):
                     continue
                 if not apply:

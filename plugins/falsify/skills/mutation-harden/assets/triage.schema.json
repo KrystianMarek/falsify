@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krystianmarek.com/schemas/mutation-harden/triage.schema.json",
+  "title": "Mutation survivor triage",
+  "description": "Output of mutation-harden Phase 2. Emitted before any test is written, and presented to the user for approval.",
+  "type": "object",
+  "required": ["scope", "engine", "baseline", "mutants"],
+  "additionalProperties": false,
+  "properties": {
+    "scope": {
+      "type": "string",
+      "description": "The file, package, or changed-set the scoped mutation run covered."
+    },
+    "engine": {
+      "type": "string",
+      "enum": ["mutmut", "gremlins", "stryker", "cargo-mutants", "pit", "custom"]
+    },
+    "baseline": {
+      "type": "object",
+      "required": ["total", "killed", "survived", "score"],
+      "additionalProperties": false,
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "killed": { "type": "integer", "minimum": 0 },
+        "survived": { "type": "integer", "minimum": 0 },
+        "no_tests": { "type": "integer", "minimum": 0 },
+        "timeout": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "not_checked": { "type": "integer", "minimum": 0 },
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "duration_seconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "mutants": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mutant" }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Cross-cutting observations, for example a suspected binding defect affecting many mutants."
+    }
+  },
+  "$defs": {
+    "mutant": {
+      "type": "object",
+      "required": ["id", "status", "bucket", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Mutant identifier exactly as the engine prints it."
+        },
+        "location": {
+          "type": "string",
+          "description": "file:line[:column] of the mutation."
+        },
+        "operator": {
+          "type": "string",
+          "description": "Mutation operator class, for selecting a kill pattern."
+        },
+        "diff": {
+          "type": "string",
+          "description": "The mutation diff. Required for EQUIV proposals so the entry survives renumbering."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["survived", "no_tests", "timeout", "skipped", "not_checked"]
+        },
+        "bucket": {
+          "type": "string",
+          "enum": ["TEST", "EQUIV", "REMOVE", "INFRA", "UNKNOWN"]
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Why this bucket. For TEST, name the distinguishing input. For EQUIV, name the mechanism that makes the mutant unobservable. For INFRA, name the binding defect."
+        },
+        "witness": {
+          "type": "string",
+          "description": "For TEST: the concrete input, state, or interleaving that distinguishes mutant from original. Phase 4 uses this as the test input."
+        },
+        "kill_pattern": {
+          "type": "string",
+          "description": "Section of kill-patterns.md (or the repository's own patterns doc) to apply."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["high", "medium", "low"],
+          "description": "high for security-relevant surfaces, state machines, and wire-format code."
+        },
+        "security_relevant": {
+          "type": "boolean",
+          "description": "True for auth, authz, token or signature comparison, path handling, deserialisation, input validation, permissions, TLS. Such mutants may never be proposed as EQUIV."
+        },
+        "target_test_file": {
+          "type": "string",
+          "description": "Existing test file to extend, or the new file to create if the repository convention is a dedicated kill-suite."
+        }
+      }
+    }
+  }
+}

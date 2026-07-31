@@ -64,9 +64,9 @@ ALT_LANG = "tr_TR.UTF-8"
 RUNNER_FLAGS: dict[str, dict[str, str | None]] = {
     "pytest": {
         "isolation": "-p no:randomly",
-        "recorded-order": "-p randomly --randomly-seed={seed}",
-        "reverse-order": "-p no:randomly --reverse",
-        "serial": "-p no:randomly -p no:xdist",
+        "recorded-order": "--randomly-seed={seed}",
+        "reverse-order": "--randomly-seed={alt_seed}",
+        "serial": "-p no:randomly",
         "parallel": "-p no:randomly -n {workers}",
         "no-network": "--disable-socket --allow-unix-socket",
     },

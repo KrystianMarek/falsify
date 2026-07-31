@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Template: PR-mode short fuzz run for Go targets.
+# Copy into .github/workflows/ and adjust paths.
+name: Fuzz (PR)
+
+on:
+  pull_request:
+    paths:
+      - "**.go"
+      - ".github/workflows/go-fuzz-pr.yml"
+  workflow_dispatch:
+
+jobs:
+  fuzz-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Fuzz (short PR mode, 2 min per target)
+        run: |
+          set -euo pipefail
+          for target in $(grep -rl '^func Fuzz' --include='*_test.go' .); do
+            pkg=$(dirname "$target")
+            name=$(grep -oP 'func \KFuzz\w+' "$target" | head -1)
+            echo "Running $name in $pkg"
+            timeout 120 go test -run "^$name\$" -fuzz "^$name\$" -fuzztime 2m "$pkg"
+          done

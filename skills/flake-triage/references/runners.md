@@ -22,9 +22,9 @@ to build the discrimination matrix.
 | Parallelism | `pytest-xdist` | `-n auto` or `-n <workers>`. `-p no:xdist` disables. |
 | Isolation | `-p no:randomly` | Runs in declaration order, no randomisation. |
 | Hash seed | `PYTHONHASHSEED=0` | Pin externally; affects dict and set iteration. |
-| Reverse order | `--reverse` (with `pytest-reverse`) or `-p no:randomly` plus manual ordering | Not a standard plugin; use `recorded-order` with a different seed as the proxy. |
+| Reverse order | `--randomly-seed=<alt_seed>` | Use a different randomly seed to produce a different order. Not a separate plugin; the discrimination matrix uses two different seeds. |
 
-**Isolation command.** `pytest -p no:randomly -p no:xdist tests/test_foo.py::test_bar`
+**Isolation command.** `pytest -p no:randomly tests/test_foo.py::test_bar`
 
 **Suite under recorded seed.** `pytest --randomly-seed=<seed> tests/`
 

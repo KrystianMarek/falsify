@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Template: nightly long fuzz run for Go targets with corpus persistence.
+# Copy into .github/workflows/ and adjust paths.
+name: Fuzz (nightly)
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: "Fuzz duration per target"
+        default: "15m"
+
+jobs:
+  fuzz-nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Fuzz (long nightly mode, 15 min per target, with race)
+        run: |
+          set -euo pipefail
+          FUZZTIME="${{ github.event.inputs.fuzztime || '15m' }}"
+          for target in $(grep -rl '^func Fuzz' --include='*_test.go' .); do
+            pkg=$(dirname "$target")
+            name=$(grep -oP 'func \KFuzz\w+' "$target" | head -1)
+            echo "Running $name in $pkg for $FUZZTIME"
+            timeout 1200 go test -race -run "^$name\$" -fuzz "^$name\$" -fuzztime "$FUZZTIME" "$pkg"
+          done
+      - name: Collect crash artifacts
+        if: always()
+        run: |
+          find . -path '*/testdata/fuzz/*' -type f | tar -czf fuzz-crashes.tar.gz -T -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-crashes
+          path: fuzz-crashes.tar.gz
+          retention-days: 30

@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Template: nightly Atheris fuzz run for Python targets.
+# Requires clang on the runner (ubuntu-latest has it).
+# Copy into .github/workflows/ and adjust the target module.
+name: Fuzz Python (nightly)
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: "Fuzz duration per target (seconds)"
+        default: "900"
+
+jobs:
+  fuzz-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Atheris
+        run: pip install atheris
+      - name: Install project
+        run: pip install -e .
+      - name: Run fuzz targets
+        run: |
+          set -euo pipefail
+          FUZZTIME="${{ github.event.inputs.fuzztime || '900' }}"
+          for harness in fuzz/*.py; do
+            [ -f "$harness" ] || continue
+            echo "Running $harness for ${FUZZTIME}s"
+            timeout $((FUZZTIME + 60)) python "$harness" -max_total_time="$FUZZTIME" -timeout=10
+          done
