@@ -121,9 +121,7 @@ def _finish(framework: str, run: int, rejected: int, events: dict[str, float], s
     if run <= 0:
         return None
     valid = max(0, run - rejected)
-    basis = "event_labels" if events else "valid_examples"
-    distinct = len(events) if events else valid
-    return Stats(framework, run, rejected, distinct, basis, events, source)
+    return Stats(framework, run, rejected, valid, "valid_examples", events, source)
 
 
 def parse_falsify_stats(text: str, framework: str) -> Stats | None:
@@ -266,8 +264,8 @@ def replay_hypothesis(text: str) -> Replay | None:
     blob = re.search(r"@reproduce_failure\([^)]*\)", text)
     if blob:
         return Replay("reproduce_failure", blob.group(0))
-    if "Falsifying example" in text:
-        return Replay("example-database", "falsifying example written to the Hypothesis database")
+    if "Falsifying example" in text or "Failing test case" in text:
+        return Replay("seed", "falsifying example found; replay via --hypothesis-seed")
     return None
 
 
