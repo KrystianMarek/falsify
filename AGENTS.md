@@ -1,5 +1,56 @@
 # Agent Instructions
 
+## Project: falsify
+
+Skills that prove your gates can fail. A vendor-neutral repository of testing
+and verification agent skills, portable across Factory Droid, Claude Code,
+Cursor, Codex, Copilot, Amp, opencode, Gemini CLI, Windsurf, and Hermes.
+
+### Core thesis
+
+An artifact is only trustworthy once it has been proven that it CAN fail. Every
+skill gates its output behind a deterministic, machine-checkable filter enforced
+by a script, never by the agent's judgement. Discarding a candidate that fails
+the filter is a SUCCESSFUL outcome.
+
+### Skill authoring rules
+
+- SKILL.md frontmatter must be spec-exact per https://agentskills.io/specification
+  Only these keys are legal: `name`, `description`, `license`, `compatibility`,
+  `metadata`, `allowed-tools`. A top-level `version` key makes `skills-ref
+  validate` fail. Use `metadata.falsify.version` instead.
+- `name` must match the parent directory name.
+- `description` must be one line, under 800 characters, following the pattern
+  "<what it does>. Use when <triggers>. NOT for <boundaries>."
+- SKILL.md body must be under 500 lines.
+- File references must be one level deep: `references/x.md`, `scripts/x.py`,
+  `assets/x`. Every referenced path must exist.
+- Supporting docs go in `references/`, templates and schemas in `assets/`,
+  executable code in `scripts/`.
+- Scripts must be Python 3.11+, standard library only (plus the vendored
+  `_falsify` shared library). Exit codes: 0 accepted, 1 rejected, 2 error.
+  JSON verdict on stdout, human progress on stderr.
+- British spelling (randomise, judgement, minimise, behaviour, normalise).
+  No emoji. No em dashes.
+
+### Running the gates
+
+```bash
+python3 scripts/skillsctl.py check     # vendoring + symlinks + frontmatter drift
+python3 scripts/skillsctl.py link      # fix drift
+python3 scripts/skillsctl.py vendor    # re-vendor shared library
+python3 scripts/skillsctl.py lint      # frontmatter and budget checks only
+python3 -m unittest discover -s tests  # shared library unit tests
+```
+
+### Shared library
+
+`skills/_shared/_falsify/` is the canonical source. It is vendored into each
+skill's `scripts/_falsify/` by `skillsctl.py vendor`. Never edit a vendored copy
+directly. After changing the canonical source, run `vendor` then `check`.
+
+### Issue tracking
+
 This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
 
 > **Architecture in one line:** Issues live in a local Dolt database

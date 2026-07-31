@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# GitHub Actions fragment: OpenAPI breaking-change gate (oasdiff).
+# Wire this as a required check on the PR protection rule.
+# Do NOT add continue-on-error or || true; that makes the gate decorative.
+
+name: openapi-breaking
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  oasdiff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install oasdiff
+        run: go install github.com/oasdiff/oasdiff@latest
+      - name: Diff OpenAPI specs
+        run: |
+          git checkout origin/${{ github.base_ref }} -- api/openapi.yaml
+          mv api/openapi.yaml api/openapi.base.yaml
+          git checkout ${{ github.sha }} -- api/openapi.yaml
+          oasdiff breaking api/openapi.base.yaml api/openapi.yaml

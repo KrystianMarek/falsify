@@ -1,0 +1,83 @@
+#
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+name: falsify-skills
+description: Install falsify testing skills into a consumer repository checkout so agentic CI jobs can use them.
+author: Krystian Marek
+branding:
+  icon: check-square
+  color: red
+
+inputs:
+  ref:
+    description: Git ref (tag, branch, or SHA) to pin. Defaults to the latest main.
+    required: false
+    default: ""
+  skills:
+    description: Comma-separated subset of skills to install. Empty means all.
+    required: false
+    default: ""
+  target:
+    description: Destination directory for skills. Defaults to .agents/skills for cross-agent compatibility.
+    required: false
+    default: .agents/skills
+  mode:
+    description: Installation mode - copy (default, portable) or symlink (Unix only).
+    required: false
+    default: copy
+
+outputs:
+  installed:
+    description: JSON list of installed skill names.
+    value: ${{ steps.install.outputs.installed }}
+  resolved-ref:
+    description: The actual git ref resolved.
+    value: ${{ steps.fetch.outputs.resolved-ref }}
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch falsify
+      id: fetch
+      shell: bash
+      run: |
+        set -euo pipefail
+        ref="${{ inputs.ref }}"
+        if [[ -z "$ref" ]]; then
+          ref="main"
+        fi
+        git clone --depth 1 --branch "$ref" https://github.com/KrystianMarek/falsify.git /tmp/falsify-src 2>/dev/null || {
+          # Tag may not be a branch; try full fetch
+          git clone --depth 1 https://github.com/KrystianMarek/falsify.git /tmp/falsify-src
+          cd /tmp/falsify-src && git checkout "$ref"
+        }
+        cd /tmp/falsify-src
+        echo "resolved-ref=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+    - name: Install skills
+      id: install
+      shell: bash
+      run: |
+        set -euo pipefail
+        target="${{ inputs.target }}"
+        mode="${{ inputs.mode }}"
+        skills_arg="${{ inputs.skills }}"
+
+        cmd=(python3 /tmp/falsify-src/scripts/skillsctl.py install
+             --agent universal
+             --scope project
+             --target "$target"
+             --mode "$mode")
+
+        if [[ -n "$skills_arg" ]]; then
+          IFS=',' read -ra skill_list <<< "$skills_arg"
+          for s in "${skill_list[@]}"; do
+            cmd+=(--skill "$(echo "$s" | xargs)")
+          done
+        fi
+
+        output=$("${cmd[@]}" 2>/tmp/install.stderr)
+        cat /tmp/install.stderr >&2
+        installed=$(echo "$output" | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['installed']))")
+        echo "installed=$installed" >> "$GITHUB_OUTPUT"

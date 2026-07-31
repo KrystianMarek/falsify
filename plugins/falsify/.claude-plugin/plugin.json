@@ -1,0 +1,30 @@
+{
+  "name": "falsify",
+  "description": "Testing and verification skills that gate every generated artifact behind a deterministic, machine-checkable filter. An artifact is only proposed once it has been proven that it can fail.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Krystian Marek"
+  },
+  "homepage": "https://github.com/KrystianMarek/falsify",
+  "repository": "https://github.com/KrystianMarek/falsify",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mutation-testing",
+    "mutmut",
+    "gremlins",
+    "stryker",
+    "cargo-mutants",
+    "pit",
+    "property-based-testing",
+    "hypothesis",
+    "fast-check",
+    "proptest",
+    "fuzzing",
+    "differential-testing",
+    "flaky-tests",
+    "coverage",
+    "quality-gate",
+    "semver",
+    "ci"
+  ]
+}

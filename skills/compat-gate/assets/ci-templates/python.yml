@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# GitHub Actions fragment: Python public-API gate (griffe).
+# Wire this as a required check on the PR protection rule.
+# Do NOT add continue-on-error or || true; that makes the gate decorative.
+
+name: api-check
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  griffe-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install griffe
+      - name: Check public API
+        run: griffe check <package> -a origin/${{ github.base_ref }} -b HEAD

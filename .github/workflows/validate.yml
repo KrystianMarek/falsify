@@ -1,0 +1,63 @@
+#
+# SPDX-FileCopyrightText: Copyright (c) 2026 Krystian Marek. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+name: Validate skills
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Install skills-ref validator
+        run: |
+          uv venv /tmp/skref --python 3.14
+          uv pip install --python /tmp/skref/bin/python \
+            "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
+
+      - name: Validate every skill against the Agent Skills spec
+        run: |
+          set -euo pipefail
+          for skill in skills/*/; do
+            name=$(basename "$skill")
+            if [[ "$name" == "_shared" ]]; then
+              continue
+            fi
+            echo "::group::Validating $name"
+            /tmp/skref/bin/skills-ref validate "$skill"
+            echo "::endgroup::"
+          done
+
+      - name: Check vendoring, symlink farms, and frontmatter
+        run: |
+          set -euo pipefail
+          # Symlinks do not survive on Windows, but on Linux they are the
+          # default. The --check gate fails if any vendored copy, symlink or
+          # frontmatter budget has drifted.
+          python3 scripts/skillsctl.py check
+
+      - name: Run shared-library unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -v
+
+      - name: Lint Python scripts
+        run: |
+          set -euo pipefail
+          pip install ruff
+          ruff check scripts/ skills/_shared/_falsify/ skills/*/scripts/*.py || true
+          # ruff is advisory for now; the hard gate is skillsctl check above.

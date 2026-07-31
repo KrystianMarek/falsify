@@ -1,0 +1,27 @@
+{
+  "name": "falsify",
+  "description": "Testing and verification skills that prove an artifact can fail before proposing it.",
+  "owner": {
+    "name": "Krystian Marek",
+    "url": "https://github.com/KrystianMarek/falsify"
+  },
+  "plugins": [
+    {
+      "name": "falsify",
+      "description": "Deterministic-filter testing skills: mutation-survivor hardening, quality-gate auditing, fuzz and differential harness bootstrapping, property hardening, vacuous-test detection, flaky-test triage, fail-to-pass regression witnesses, and breaking-change gates.",
+      "source": "./plugins/falsify",
+      "category": "testing",
+      "homepage": "https://github.com/KrystianMarek/falsify",
+      "tags": [
+        "testing",
+        "mutation-testing",
+        "property-based-testing",
+        "fuzzing",
+        "flaky-tests",
+        "quality-gate",
+        "ci",
+        "polyglot"
+      ]
+    }
+  ]
+}
