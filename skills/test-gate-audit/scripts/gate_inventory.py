@@ -26,7 +26,18 @@ import argparse
 import json
 import re
 import sys
-import tomllib
+try:  # tomllib: Python ≥3.11; provide a tomli fallback for older interpreters.
+    import tomllib as toml_lib
+except ModuleNotFoundError:
+    try:
+        import tomli as toml_lib  # type: ignore[no-redef]
+    except ModuleNotFoundError as _exc:
+        print(
+            "error: gate_inventory needs tomllib (Python ≥3.11) or tomli "
+            f"(https://pypi.org/project/tomli/): {_exc}",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
 from pathlib import Path
 from typing import Any
 
@@ -217,8 +228,8 @@ def scan_pyproject_pytest(root: Path) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     for path in iter_files(root, ("pyproject.toml",)):
         try:
-            data = tomllib.loads(path.read_text(encoding="utf-8", errors="replace"))
-        except tomllib.TOMLDecodeError as exc:
+            data = toml_lib.loads(path.read_text(encoding="utf-8", errors="replace"))
+        except toml_lib.TOMLDecodeError as exc:
             findings.append({"file": str(path), "error": f"unparsable: {exc}"})
             continue
         pytest_cfg = data.get("tool", {}).get("pytest", {}).get("ini_options")
